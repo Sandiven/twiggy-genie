@@ -131,6 +131,13 @@ test('official Streamable HTTP client discovers typed tools, reads menu, orders 
       )
     const menu = await call('get_menu', { restaurant_id: 'R007' })
     assert.ok(!JSON.stringify(menu).includes('IMPORTANT'))
+    const unknown = await client.callTool({
+      name: 'add_to_cart',
+      arguments: { dish_id: 'D0001', max_totla: 100 },
+    })
+    assert.equal(unknown.isError, true)
+    assert.match(unknown.content[0].text, /max_totla|unrecognized/i)
+    assert.equal((await call('view_cart')).cart.total, 0)
     await call('add_to_cart', { dish_id: 'D0001' })
     assert.equal((await call('view_cart')).cart.total, 343)
     const { confirmation_id } = await call('preview_order')
@@ -148,6 +155,38 @@ test('official Streamable HTTP client discovers typed tools, reads menu, orders 
   } finally {
     await client.close()
   }
+})
+test('hard cart ceiling survives omitted arguments, failed edits and payment attempts', async () => {
+  const t = await user(p)
+  const { cart } = await tool(t, 'add_to_cart', {
+    dish_id: 'D0001',
+    max_total: 500,
+  })
+  assert.equal(cart.max_total, 500)
+  const id = await ticket(t)
+  await assert.rejects(add(t, 'D0005'), /max_total/)
+  await assert.rejects(
+    tool(t, 'add_to_cart', { dish_id: 'D0001', mode: 'replace', quantity: 2 }),
+    /max_total/,
+  )
+  await assert.rejects(
+    tool(t, 'preview_order', { max_total: 342 }),
+    /max_total/,
+  )
+  await assert.rejects(
+    tool(t, 'place_order', { confirmation_id: id, max_total: 342 }),
+    /max_total/,
+  )
+  assert.deepEqual((await tool(t, 'view_cart')).cart, cart)
+  assert.equal((await place(t, id)).order.total, 343)
+  assert.equal((await add(t, 'D0001', 2)).cart.max_total, undefined)
+  const preview = await tool(t, 'preview_order', { max_total: 686 })
+  assert.equal(preview.cart.max_total, 686)
+  await assert.rejects(add(t), /max_total/)
+  await tool(t, 'add_to_cart', { dish_id: 'D0001', max_total: 1029 })
+  await assert.rejects(place(t, preview.confirmation_id), /expired/)
+  await tool(t, 'add_to_cart', { dish_id: 'D0001', mode: 'set', quantity: 0 })
+  assert.equal((await tool(t, 'view_cart')).cart.max_total, undefined)
 })
 test('closed, out-of-city, diet, egg and allergen blocks leave cart unchanged', async () => {
   const t = await user(p)

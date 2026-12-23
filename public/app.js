@@ -123,6 +123,8 @@ function render(c) {
   const total = node('div', '', 'line', parent)
   node('b', 'Total', '', total)
   node('strong', '₹' + c.total, '', total)
+  if (c.max_total !== undefined)
+    node('p', 'Cart limit ₹' + c.max_total, '', parent)
   if (c.over_budget)
     node('p', 'Above your ₹' + c.budget + ' default budget.', 'warn', parent)
   button(parent, 'Review order', () => send('Preview'), 'primary')

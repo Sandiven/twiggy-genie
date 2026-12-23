@@ -11,6 +11,7 @@
     "start": "node server.js",
     "eval": "node eval.js",
     "eval:recovery": "node recovery.js",
+    "test:mcp": "node mcp-challenges.js",
     "model": "node fetch-model.js"
   },
   "keywords": [],

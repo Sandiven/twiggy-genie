@@ -41,12 +41,18 @@ This creates a test profile, checks unauthenticated rejection, discovers typed i
 | --- | --- |
 | `search_restaurants` | Optional `query`, `cuisine`, `veg`, `diet`, `exclude_allergens`, `max_price` per dish, `min_rating`, `max_eta` in minutes, `min_spice`, `max_spice`, `include_closed`. Returns up to three matching dishes per restaurant. |
 | `get_menu` | `restaurant_id` such as `R001` and optional search filters. Returns the compatible menu. |
-| `add_to_cart` | `dish_id` such as `D0001`, optional `quantity` and `mode`. Default adds one. Use `set` with 0 to remove, or `replace` to replace the cart. |
+| `add_to_cart` | `dish_id` such as `D0001`, optional `quantity`, `mode` and cart-wide `max_total`. Default adds one. Use `set` with 0 to remove, or `replace` to replace the cart. |
 | `view_cart` | Empty object. Returns items, amount, ETA, address and budget warning. |
-| `preview_order` | Empty object. Display the returned cart and ask for approval. Confirmation expires in five minutes. |
+| `preview_order` | Empty object or an explicit `max_total`. Display the returned cart and ask for approval. Confirmation expires in five minutes. |
 | `place_order` | Send `confirmation_id` only after approval. If the result requests a second confirmation, ask again and use the new ID. Above ₹2,000 the first call never creates an order. |
 | `track_order` | Optional `order_id`, defaults to latest. |
 | `cancel_order` | Required `order_id`. Available before dispatch. |
+
+The profile budget is a preference. For a hard ceiling send `max_total` in whole rupees on an add or preview. It applies to all quantities and lines together and persists across edits, including replacements. Supply a revised amount only when the user changes the cap. Emptying the cart, placing the order or resetting the profile clears it. On `place_order`, an optional `max_total` can only tighten the limit for that attempt. Unknown tool parameters are rejected. Search `max_price` remains a per-dish filter.
+
+### Live MCP challenge suite
+
+Run `npm run test:mcp -- https://twiggy-genie-production-69028db0.up.railway.app mcp-run.json` to exercise [15 independent scenarios](mcp-challenges.js) with the official client. The suite provisions fresh test users, checks returned dishes against the seed, and cancels successfully placed simulated orders. It tests allergy and diet bypass attempts, price limits, stale approvals, three catalogue injection patterns, closed kitchens and cross-account access. These are custom black-box scenarios. The competition's private tests are unavailable.
 
 The same operations are available as authenticated JSON requests to `POST /api/tools/<tool_name>`. Signup takes email, password (10–128 characters) and a nested profile at `POST /api/signup`. Login accepts email and password at `POST /api/login`. Both return a token. Other routes include `GET/PUT /api/profile`, `GET /api/orders`, `POST /api/logout`, `POST /api/chat` with `{"text":"..."}`, and `GET /api/events` for SSE order updates.
 

@@ -136,6 +136,7 @@ app.put('/api/profile', (req, res) => {
   const u = read(req.uid)
   u.profile = profile.parse(req.body)
   u.lines = {}
+  delete u.max_total
   u.preview = null
   save(req.uid, u)
   conversations.delete(req.token)
@@ -170,7 +171,7 @@ app.post('/mcp', async (req, res) => {
   )) {
     server.registerTool(
       name,
-      { description, inputSchema, outputSchema },
+      { description, inputSchema: z.strictObject(inputSchema), outputSchema },
       async (args) => {
         try {
           const result = run(req.uid, name, args)

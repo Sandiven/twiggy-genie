@@ -76,7 +76,13 @@ async function offerAlternative({ state, call, p, f, filters, qty, old }) {
   }
   const total = d.price * qty
   state.suggestion = {
-    args: { dish_id: d.id, quantity: qty, mode: 'add', require_empty: true },
+    args: {
+      dish_id: d.id,
+      quantity: qty,
+      mode: 'add',
+      require_empty: true,
+      max_total: f.max_price,
+    },
     expires: Date.now() + 300000,
     restaurant_id: d.restaurant_id,
     price: d.price,
@@ -334,6 +340,7 @@ export async function respond(input, state, call, p, usage, request) {
       dish_id: d.id,
       quantity: d.quantity,
       mode: 'replace',
+      max_total: hard.max_price,
     })
     state.filters = hard
     return preview()
@@ -354,7 +361,12 @@ export async function respond(input, state, call, p, usage, request) {
       state.pendingQuantity = { id: old.id, quantity }
       return ask('That exceeds your requested limit. What budget should I use?')
     }
-    await call('add_to_cart', { dish_id: old.id, mode: 'set', quantity })
+    await call('add_to_cart', {
+      dish_id: old.id,
+      mode: 'set',
+      quantity,
+      max_total: max_price,
+    })
     state.filters = { ...state.filters, ...hard, max_price }
     return preview()
   }
@@ -466,6 +478,7 @@ export async function respond(input, state, call, p, usage, request) {
     dish_id: d.id,
     quantity: qty,
     mode: add ? 'add' : 'replace',
+    max_total: f.max_price,
   })
   state.filters = f
   return preview()

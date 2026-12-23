@@ -114,6 +114,7 @@ const cart = z.object({
   eta_minutes: num,
   budget: num,
   over_budget: bool,
+  max_total: num.optional(),
   restaurant_name: str,
   address: str,
   city: str,
@@ -147,6 +148,13 @@ const confirm = {
   expires_at: num,
   requires_second_confirmation: bool,
 }
+const cap = num
+  .int()
+  .nonnegative()
+  .optional()
+  .describe(
+    'Hard INR limit for the entire cart. Persists through edits until explicitly revised, emptied or ordered. Separate from the profile budget.',
+  )
 export const specs = {
   search_restaurants: [
     'Search open restaurants in your city. query matches restaurant, cuisine or dish. max_price in INR per dish, max_eta in minutes, min_rating for restaurants. Matches always respect profile.',
@@ -170,6 +178,7 @@ export const specs = {
     'Add quantity (default 1), set absolute quantity with mode=set (0 removes), or atomically replace the cart with mode=replace. Edits invalidate previews.',
     {
       dish_id: id,
+      max_total: cap,
       quantity: num.int().min(0).max(99).optional(),
       mode: z.enum(['add', 'set', 'replace']).optional(),
       require_empty: bool
@@ -181,12 +190,17 @@ export const specs = {
   view_cart: ['View current cart and budget.', {}, { cart }],
   preview_order: [
     'Show this summary to the user and obtain explicit consent before placing. Valid for 5 minutes.',
-    {},
+    { max_total: cap },
     { cart, ...confirm },
   ],
   place_order: [
     'Requires consent for the current preview. Above ₹2,000 first call returns a NEW id. Ask again before submitting it.',
-    { confirmation_id: id },
+    {
+      confirmation_id: id,
+      max_total: cap.describe(
+        'Optional additional INR ceiling. Cannot override the existing cart limit.',
+      ),
+    },
     {
       order: order.optional(),
       cart: cart.optional(),
@@ -316,12 +330,25 @@ export function execute(u, name, args) {
     return { ...d, quantity, eta_minutes: d.prep_minutes + travel(r, p) }
   })
   const total = items.reduce((s, d) => s + d.price * d.quantity, 0)
+  // The caller commits the private user copy only after execution and output
+  // validation succeed. A rejected edit leaves both cart and preview intact.
+  if (!items.length) delete u.max_total
+  else if (name !== 'place_order' && f.max_total !== undefined)
+    u.max_total = f.max_total
+  if (name !== 'view_cart') {
+    const ceiling = Math.min(u.max_total ?? Infinity, f.max_total ?? Infinity)
+    check(
+      total <= ceiling,
+      'Cart total ₹' + total + ' exceeds max_total limit ₹' + ceiling,
+    )
+  }
   const summary = {
     items,
     total,
     eta_minutes: Math.max(0, ...items.map((d) => d.eta_minutes)),
     budget: p.budget,
     over_budget: total > p.budget,
+    ...(u.max_total === undefined ? {} : { max_total: u.max_total }),
     restaurant_name: items.length ? find(items[0].restaurant_id).name : '',
     address: p.address,
     city: p.city,
@@ -360,6 +387,7 @@ export function execute(u, name, args) {
   }
   u.orders.unshift(placed)
   u.lines = {}
+  delete u.max_total
   u.preview = null
   return { order: placed, requires_second_confirmation: false }
 }
