@@ -7,7 +7,9 @@ RUN npm ci --omit=dev --omit=optional --ignore-scripts && \
     cp -R /cpu/node_modules/@node-llama-cpp node_modules/ && \
     npm cache clean --force && mkdir /store && chown node:node /store
 COPY fetch-model.js ./
-RUN node fetch-model.js && node --input-type=module -e "import {getLlama} from 'node-llama-cpp';await getLlama({gpu:false,build:'never'})"
+RUN node fetch-model.js
+COPY inference.js check-runtime.js ./
+RUN node check-runtime.js
 COPY public ./public
 COPY data ./data
 COPY server.js genie.js commerce.js planner.js inference.js ./

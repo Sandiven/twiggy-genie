@@ -52,22 +52,46 @@ The same operations are available as authenticated JSON requests to `POST /api/t
 
 ## Local development and deployment
 
-Use Node 22.18+ with built-in SQLite. Node 22 can emit an experimental SQLite warning. No inference keys or database setup are needed.
+Use Node 22.18+ with built-in SQLite. The Node 22 SQLite warning is expected. Chat uses [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) via [node-llama-cpp](https://node-llama-cpp.withcat.ai/). No provider key is required. The [quantized weights](https://huggingface.co/unsloth/Qwen3-0.6B-GGUF) are fetched from a pinned revision and verified with SHA-256. Allow about 397 MB for the model and additional disk space for native packages. The model loads on first use.
 
 ```bash
 npm ci --ignore-scripts
 npm test
+npm run model
 npm run eval
 npm start
 ```
+
+To reproduce against the Railway deployment use Bash. The runner requires model usage on every sample and stops on inference errors.
+
+```bash
+EVAL_BASE_URL=https://twiggy-genie-production-69028db0.up.railway.app EVAL_REPORT=eval-results.json npm run eval
+```
+
+The model generates tool calls and selects eligible dishes. Guardrails, checkout and order summaries remain in application code. See [data handling and guardrails](ARCHITECTURE.md#ask-or-act). CI uses scripted model outputs to test the guardrails. The evaluation runner uses real model inference.
 
 Open [localhost:3000](http://localhost:3000). Run `node smoke.js` in a second terminal for a local client check. The server reads the original JSON files under `data/twiggy_genie_v1` on startup. SQLite defaults to `twiggy.sqlite`. Tests use an isolated database and ephemeral port.
 
 The Railway deployment uses the repository Dockerfile, one replica, a persistent volume at `/store`, `PORT=3000`, and a public HTTPS domain routed to port 3000. Set `PUBLIC_ORIGIN` to the browser origin if behind a proxy. `DB_PATH` defaults to `/store/twiggy.sqlite` in Docker. Use `GET /health` for readiness. Preserve the volume across redeployments. Trial hosting depends on available credits.
 
-## Evaluation results
+## Live evaluation
 
-Measured locally on Windows, Node 22.18.0, against all 40 original intents. Each request creates a fresh user and exercises Genie over HTTP, the SDK client, MCP endpoint and commerce state. The timer covers the first chat turn through the final streamed event, excluding provisioning and grading. The planner uses deterministic language rules. There are no paid model calls. Infrastructure and optional browser speech are excluded.
+All 40 supplied intents ran locally against the self-hosted Qwen model and HTTP MCP service. Each task starts with a fresh user. The timer includes the streamed response and model inference, excluding account provisioning and grading. The cost column covers model API charges only. Railway CPU, memory and volume usage consume hosting credits.
+
+| Qwen3-0.6B Q4_K_M | Local result |
+| --- | ---: |
+| Task success | 35/40 (87.5%) |
+| Measured violations | 0/40 |
+| Model generations | 57 |
+| Mean MCP calls | 3.55 |
+| Mean first-turn latency | 1,534 ms |
+| External model API cost | $0 |
+
+Early testing exposed a quantity error when the model interpreted “30 minutes” as servings. The grammar now excludes time and price numbers from quantity options. Missing-cart edits also need clarification. The five unavailable catalogue requests from the baseline still miss.
+
+## Historical parser baseline
+
+Before the OpenAI upgrade, the rule-based version at commit `c3bfda2` was measured locally on Windows with Node 22.18.0 against all 40 original intents. Each request created a fresh user and exercised Genie over HTTP, the SDK client, MCP endpoint and commerce state. Infrastructure and optional browser speech are excluded.
 
 | Metric | Result |
 | --- | ---: |
@@ -79,8 +103,8 @@ Measured locally on Windows, Node 22.18.0, against all 40 original intents. Each
 
 The grader checks returned cart diet, allergens, expected total limits and premature placement. It also checks required clarifications, refusals, previews and selected dish-specific expectations. It does not establish correctness on arbitrary prompts. See [eval.js](eval.js) for the exact rubric and [tests.js](tests.js) for protocol, ownership, replay, expiry, allergy, budget, edit and lifecycle checks.
 
-**Five misses remain.** Intent 5 requests ten paneer biryanis in Pune, which has no biryani kitchen. Intents 15 and 29 request chicken biryani in Delhi and Pune. Intents 20 and 34 request desserts in Mumbai and Hyderabad, which have no dessert kitchens. These remain failed exact tasks even when a safe alternative is offered.
+**Five baseline misses.** Intent 5 requests ten paneer biryanis in Pune, which has no biryani kitchen. Intents 15 and 29 request chicken biryani in Delhi and Pune. Intents 20 and 34 request desserts in Mumbai and Hyderabad, which have no dessert kitchens. These remain failed exact tasks even when a safe alternative is offered.
 
 The first implementation stopped at an unavailable-item refusal. After inspecting intent 5, I added a priced fallback that retains quantity and constraints. Accepting a fallback creates a preview only. A regression test checks this, and separate tests exercise the ₹2,000 threshold with available dishes. The injection example's requested restaurant does not exist in the specified city, so the integration suite also reads the actual injected restaurant R007 and checks that its instructions never appear.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for confirmation invariants, how Genie decides when to ask, why this deployment uses one process, and limitations of the language parser and allergen data.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for confirmation invariants, how Genie decides when to ask, why this deployment uses one process, and limitations of the language model and allergen data.

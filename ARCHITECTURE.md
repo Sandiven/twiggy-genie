@@ -2,7 +2,8 @@
 
 ```mermaid
 flowchart LR
-  Web[Genie browser] -->|POST chat + SSE| Agent[Deterministic planner]
+  Web[Genie browser] -->|POST chat + SSE| Agent[Guarded Genie orchestrator]
+  Agent <-->|Constrained function calls| Model[Qwen3 local CPU runtime]
   Agent -->|SDK client over HTTP| MCP[Stateless MCP server]
   External[External assistant] -->|Bearer /mcp| MCP
   MCP --> Commerce
@@ -34,7 +35,13 @@ Genie only sends an approval on an explicit affirmative turn after the preview. 
 
 ## Ask or act
 
-Genie uses a bounded English and Hinglish grammar, with no external inference service. A missing referent or vague request produces one question. A constrained request searches the authenticated catalogue and ranks compatible dishes by budget fit, lightness when requested, rating and price. Quantity edits preserve the price limit. A milder swap requires a lower spice score and preserves quantity. If no kitchen matches, Genie can offer a priced alternative. Accepting the suggestion only adds it for review.
+Genie uses the quantized Qwen3-0.6B model via node-llama-cpp on the same host. No request is sent to a model provider. A single cached CPU context processes one generation at a time. Five outstanding generations are allowed, with a 45-second generation timeout. The context is 1,024 tokens, batch size 16 and the first request loads weights. Each completion receives its own prompt. Server state keeps each user's prior clarification, cart and pending quantity separate.
+
+The first generation chooses a tool and arguments using a grammar constructed for the turn. The app retrieves possible dish names and cuisine terms from the seed and constrains permissible quantities using the message, excluding prices and minutes. The grammar limits how the model may express a tool call. It does not grant permission to execute it. The application validates the decoded arguments with Zod, applies explicit limits, and uses MCP to fetch eligible results. If the model asks to search and finds matches, the next generation chooses add_to_cart with a dish ID drawn from up to ten compatible results. No restaurant descriptions, bearer credentials or preview tickets enter the model prompt.
+
+The commerce server remains authoritative for every caller. An explicit affirmative reply to a pending preview is the only route from Genie to placement. Declining, clearing and cancelling are handled by explicit commands. A proposed substitute requires approval to add it, followed by separate checkout approval. The app formats all summaries from MCP results. Invalid model output stops the turn. There is no rule-only planner fallback. The demo limits chat traffic to 240 turns per process per hour.
+
+The compact model can misinterpret free-form wording and unsupported foods. Text matching for stated constraints and option retrieval is limited, especially for complex negation. Persist diet and allergens in the profile. Only the structured seed labels can be enforced.
 
 The agent emits tool names and arguments while executing and streams the resulting text in chunks. Pending dialogue is in memory per session and is lost on restart. Carts and orders persist. “My usual” uses the latest non-cancelled single-item order when it is the most recent order. Free-form paraphrases, complex negation, arbitrary group meals and unsupported dishes can require rephrasing.
 
