@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Genie · Twiggy</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="nav">
+        <div class="brand">
+          <svg viewBox="0 0 44 44" width="41" aria-hidden="true">
+            <path
+              fill="#f65d32"
+              d="M22 1C25 15 29 19 43 22C29 25 25 29 22 43C19 29 15 25 1 22C15 19 19 15 22 1"
+            />
+            <circle cx="36" cy="7" r="4" fill="#ffb533" />
+            <path
+              d="M17 22q5 8 10 0"
+              stroke="white"
+              stroke-width="2"
+              fill="none"
+              stroke-linecap="round"
+            /></svg
+          >Twiggy
+        </div>
+        <button id="location">
+          <img src="/icons/map-pin.svg" /><span id="city">Bengaluru</span
+          ><img src="/icons/chevron-down.svg" />
+        </button>
+        <div class="spacer"></div>
+        <button id="history">
+          <img src="/icons/history.svg" /><span>Orders</span></button
+        ><button id="bag" aria-label="View cart">
+          <img src="/icons/shopping-bag.svg" /><span id="count"></span></button
+        ><button id="account">
+          <img src="/icons/user-round.svg" /><span>Sign in</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="chat">
+        <div class="bar">
+          <b><i></i> Genie online</b
+          ><button id="reset"><img src="/icons/plus.svg" />New chat</button>
+        </div>
+        <div id="scroll">
+          <div id="welcome">
+            <div class="eyebrow">
+              <span>✦</span> HI, I’M GENIE <span>✦</span>
+            </div>
+            <h1>What are you<br /><em>craving</em> today?</h1>
+            <p>
+              Tell me your mood, budget or dietary needs. I’ll find a match.
+            </p>
+            <div class="ideas">
+              <button
+                data-prompt="Order something spicy under ₹300 in 30 minutes"
+              >
+                <i></i><strong>Spicy & quick</strong><small>Under ₹300</small
+                ><img src="/icons/arrow-up-right.svg" />
+              </button>
+              <button data-prompt="Order biryani for two">
+                <i></i><strong>Biryani for two</strong
+                ><small>Made for sharing</small
+                ><img src="/icons/arrow-up-right.svg" />
+              </button>
+              <button data-prompt="Order a dessert under ₹150">
+                <i></i><strong>Something sweet</strong><small>Under ₹150</small
+                ><img src="/icons/arrow-up-right.svg" />
+              </button>
+            </div>
+          </div>
+          <div id="messages" aria-live="polite"></div>
+        </div>
+        <form id="composer">
+          <input
+            id="prompt"
+            maxlength="600"
+            required
+            autocomplete="off"
+            aria-label="Ask Genie"
+            placeholder="Tell Genie what you’re craving…"
+          /><button type="button" id="sound" title="Read replies aloud">
+            <img src="/icons/volume-x.svg" /></button
+          ><button type="button" id="mic" title="Voice input">
+            <img src="/icons/mic.svg" /></button
+          ><button id="send" aria-label="Send">
+            <img src="/icons/arrow-up.svg" />
+          </button>
+        </form>
+        <footer>
+          <img src="/icons/shield-check.svg" /> You’ll always confirm before an
+          order is placed.
+        </footer>
+      </section>
+      <aside>
+        <div class="panel">
+          <div class="title">
+            <img src="/icons/shopping-bag.svg" />Your cart
+            <span id="items">0 items</span
+            ><button id="hide" aria-label="Close cart">×</button>
+          </div>
+          <div id="contents"></div>
+        </div>
+        <div class="panel prefs">
+          <div class="title">
+            <img src="/icons/sliders-horizontal.svg" />Preferences<button
+              id="edit"
+            >
+              Edit
+            </button>
+          </div>
+          <div><img src="/icons/leaf.svg" />Diet<b id="diet"></b></div>
+          <div>
+            <img src="/icons/shield-check.svg" />Allergies<b id="allergies"></b>
+          </div>
+          <div><img src="/icons/wallet.svg" />Budget<b id="budget"></b></div>
+        </div>
+      </aside>
+    </main>
+    <template id="empty"
+      ><div class="empty">
+        <svg
+          width="146"
+          height="130"
+          viewBox="0 0 170 150"
+          fill="none"
+          stroke="#23523f"
+          stroke-width="2.6"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <ellipse
+            cx="85"
+            cy="131"
+            rx="59"
+            ry="7"
+            fill="#d9e4cf"
+            stroke="none"
+          />
+          <g transform="rotate(-7 85 80)">
+            <path d="M55 61V41Q55 10 77 17Q92 20 94 61" stroke-width="5" />
+            <path
+              d="M43 49L113 49L130 60L132 127L51 127L37 116Z"
+              fill="#aed3a2"
+            />
+            <path d="M43 49L58 59L51 127M58 59H130" fill="#fdf7df" />
+            <path d="M58 59H130L132 127H51Z" fill="#e3f0ca" />
+            <path d="M74 67V46C74 13 111 12 111 47V67" stroke-width="5" />
+            <path d="M80 94Q92 110 106 94" />
+            <path d="M77 84V88M109 84V88" stroke-width="4" />
+          </g>
+          <path
+            d="M139 27L141 36L150 39L141 42L139 51L136 42L127 39L136 36Z"
+            fill="#ffc04a"
+            stroke="#ed8d2f"
+          />
+          <path
+            d="M19 75L22 83L29 85L22 88L19 96L17 88L10 85L17 83Z"
+            fill="#ff8a57"
+            stroke="#ec6e3d"
+          />
+          <path d="M28 34L22 26M34 29L32 21M147 87L155 82" stroke="#669675" />
+        </svg>
+        <strong>Your cart is empty</strong>
+        <p>Ask Genie for a dish and it’ll<br />show up here.</p>
+      </div></template
+    >
+    <dialog>
+      <button id="close" aria-label="Close">×</button>
+      <div id="modal"></div>
+      <p id="error"></p>
+    </dialog>
+  </body>
+</html>

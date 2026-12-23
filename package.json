@@ -1,0 +1,27 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "description": "Twiggy commerce, authenticated MCP tools and Genie chat",
+  "engines": { "node": ">=22.18.0" },
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test tests.js",
+    "start": "node server.js",
+    "eval": "node eval.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "express": "^5.3.0",
+    "lucide-static": "^1.96.0",
+    "zod": "^4.6.7"
+  },
+  "type": "module",
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}
