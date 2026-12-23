@@ -52,6 +52,8 @@ The profile budget is a preference. For a hard ceiling send `max_total` in whole
 
 ### Live MCP challenge suite
 
+The first hosted run passed [14/15](mcp-before.json). Case 8 intentionally tried a cart-wide `max_total` outside the old schema. The SDK silently discarded it and allowed ₹686 against a ₹500 limit. Commit `25c6787` added explicit cap enforcement and strict input validation. The [live rerun](mcp-after.json) passed **15/15** across 91 calls to all eight tools. Railway independently checked that an omitted cap stays in force and that a misspelled argument leaves the original ₹343 cart unchanged. These results measure MCP behavior separately from Genie's natural-language evaluation.
+
 Run `npm run test:mcp -- https://twiggy-genie-production-69028db0.up.railway.app mcp-run.json` to exercise [15 independent scenarios](mcp-challenges.js) with the official client. The suite provisions fresh test users, checks returned dishes against the seed, and cancels successfully placed simulated orders. It tests allergy and diet bypass attempts, price limits, stale approvals, three catalogue injection patterns, closed kitchens and cross-account access. These are custom black-box scenarios. The competition's private tests are unavailable.
 
 The same operations are available as authenticated JSON requests to `POST /api/tools/<tool_name>`. Signup takes email, password (10–128 characters) and a nested profile at `POST /api/signup`. Login accepts email and password at `POST /api/login`. Both return a token. Other routes include `GET/PUT /api/profile`, `GET /api/orders`, `POST /api/logout`, `POST /api/chat` with `{"text":"..."}`, and `GET /api/events` for SSE order updates.
