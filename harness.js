@@ -1,9 +1,10 @@
 import { once } from 'node:events'
 process.env.PORT = '0'
 process.env.DB_PATH = ':memory:'
-export const { server } = await import('./server.js')
-if (!server.listening) await once(server, 'listening')
-export const base = 'http://127.0.0.1:' + server.address().port
+const remote = process.env.EVAL_BASE_URL
+export const { server, modelClient } = remote ? {} : await import('./server.js')
+if (server && !server.listening) await once(server, 'listening')
+export const base = remote || 'http://127.0.0.1:' + server.address().port
 export async function api(path, body, token) {
   const res = await fetch(base + '/api/' + path, {
     method: body ? 'POST' : 'GET',
@@ -26,6 +27,6 @@ export const chat = (token, text) => api('chat', { text }, token)
 export const tool = (token, name, args = {}) =>
   api('tools/' + name, args, token)
 export function close() {
-  server.close()
-  server.closeAllConnections()
+  server?.close()
+  server?.closeAllConnections()
 }

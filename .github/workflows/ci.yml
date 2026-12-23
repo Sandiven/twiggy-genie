@@ -14,3 +14,6 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run eval
+        if: github.event_name == 'push' && env.OPENAI_API_KEY != ''
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

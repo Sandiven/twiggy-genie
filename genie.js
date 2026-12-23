@@ -1,68 +1,8 @@
+import { planner } from './planner.js'
+import { safe } from './commerce.js'
 const reply = (kind, text, order) => ({ kind, text, order })
 const ask = (text) => reply('clarify', text)
 const refuse = (text) => reply('refuse', text)
-const number = (s) =>
-  ({ one: 1, two: 2, three: 3, four: 4, do: 2, teen: 3, ek: 1 })[s] || Number(s)
-const foods = [
-  'chicken biryani',
-  'paneer biryani',
-  'veg dum biryani',
-  'egg biryani',
-  'mutton biryani',
-  'egg fried rice',
-  'fried rice',
-  'chilli paneer',
-  'paneer butter masala',
-  'butter chicken',
-  'paneer tikka',
-  'prawn curry',
-  'fish fry',
-  'masala dosa',
-  'dal makhani',
-  'gulab jamun',
-  'pav bhaji',
-  'pani puri',
-  'aloo paratha',
-  'chole bhature',
-  'kadai paneer',
-  'veg thali',
-  'lemon rice',
-  'fruit custard',
-  'peanut chikki',
-  'biryani',
-  'paneer',
-  'prawn',
-  'chicken',
-  'mutton',
-  'dosa',
-  'noodles',
-  'idli',
-  'salad',
-  'bowl',
-  'brownie',
-  'rasmalai',
-  'khichdi',
-  'upma',
-  'thali',
-  'rice',
-  'egg',
-  'chaat',
-  'roll',
-  'fish',
-  'crab',
-  'paratha',
-  'vada',
-  'dabeli',
-]
-const cuisines = [
-  'north indian',
-  'south indian',
-  'street food',
-  'chinese',
-  'healthy',
-  'seafood',
-  'dessert',
-]
 function constraints(s) {
   const f = {}
   const price =
@@ -104,7 +44,8 @@ function constraints(s) {
   if (excluded.length) f.exclude_allergens = excluded
   return f
 }
-export async function respond(input, state, call, p) {
+
+export async function respond(input, state, call, p, usage, request) {
   const s = input
     .toLowerCase()
     .replace(/(\d),(?=\d{3}\b)/g, '$1')
@@ -114,10 +55,6 @@ export async function respond(input, state, call, p) {
       '$1 $2, $1 ',
     )
     .replace(/[.!?]+$/, '')
-    .replace(/\b(biryani|dosa|idli|salad|roll|paratha|thali|brownie)s\b/g, '$1')
-    .replace(/\bmild(er)?\b/g, 'less spicy')
-    .replace(/\b(meetha|mithai)\b/g, 'dessert')
-    .replace(/\b(jaldi|quick)\b/g, 'in 30 minutes')
     .trim()
   async function preview() {
     const a = await call('preview_order'),
@@ -183,7 +120,55 @@ export async function respond(input, state, call, p) {
   delete state.id
   if (/^(no|no thanks|stop|never mind|nahi)$/.test(s))
     return reply('paused', 'I’ve left your cart as it is. Nothing was ordered.')
-  if (/track|where.*order|cancel.*order|usual|reorder/.test(s)) {
+
+  // Destructive operations only respond to explicit commands, never to model output.
+  if (/^cancel (?:my |the |latest )?order$/.test(s)) {
+    const { order } = await call('track_order')
+    await call('cancel_order', { order_id: order.order_id })
+    return reply('cancelled', 'Your latest order was cancelled.')
+  }
+  const { cart } = await call('view_cart'),
+    old = cart.items[0]
+  if (/^(clear cart|remove it|empty cart)$/.test(s)) {
+    for (const d of cart.items)
+      await call('add_to_cart', { dish_id: d.id, quantity: 0, mode: 'set' })
+    state.filters = {}
+    return reply('cleared', 'Your cart is empty.')
+  }
+  const pending = state.pendingQuantity
+  delete state.pendingQuantity
+  const agent = planner(
+    {
+      profile: {
+        diet: p.diet,
+        allergens: p.allergens,
+        budget: p.budget,
+        city: p.city,
+      },
+      cart: cart.items.map(({ name, quantity, price, spice_level }) => ({
+        name,
+        quantity,
+        price,
+        spice_level,
+      })),
+      priorLimits: state.filters,
+      pending,
+      history: state.history ?? [],
+      request: input,
+    },
+    usage,
+    request,
+  )
+  const { name, args } = await agent.plan()
+  if (name === 'clarify') return ask(args.question)
+  if (name === 'refuse')
+    return refuse(
+      'I can’t fulfil that request safely. Would you like another option?',
+    )
+  if (name === 'preview_order')
+    return old ? preview() : ask('Your cart is empty. What sounds good?')
+  const hard = constraints(s)
+  if (name === 'track_order' || name === 'reorder') {
     let order
     try {
       order = (await call('track_order')).order
@@ -192,11 +177,7 @@ export async function respond(input, state, call, p) {
         return ask('There are no past orders. What would you like to try?')
       throw e
     }
-    if (/cancel.*order/.test(s)) {
-      await call('cancel_order', { order_id: order.order_id })
-      return reply('cancelled', 'Your latest order was cancelled.')
-    }
-    if (!/usual|reorder/.test(s))
+    if (name === 'track_order')
       return reply(
         'tracking',
         'Your latest order is ' +
@@ -204,148 +185,90 @@ export async function respond(input, state, call, p) {
           '.',
         order,
       )
-    if (order.status === 'CANCELLED' || order.items.length !== 1)
-      return ask('Which dish should I bring back?')
+    if (order.status === 'CANCELLED' || order.items.length !== 1 || old)
+      return ask('Which dish would you like to order?')
     const d = order.items[0]
+    if (!eligible(d, hard) || d.price * d.quantity > hard.max_price)
+      return refuse('Your usual conflicts with this request.')
     await call('add_to_cart', {
       dish_id: d.id,
       quantity: d.quantity,
       mode: 'replace',
     })
-    state.filters = {}
+    state.filters = hard
     return preview()
   }
-  const { cart } = await call('view_cart'),
-    old = cart.items[0]
-  if (/^(preview.*|checkout|view cart|show (my )?cart|place order)$/.test(s))
-    return old ? preview() : ask('Your cart is empty. What sounds good?')
-  if (/^(clear cart|remove it|empty cart)$/.test(s)) {
-    for (const d of cart.items)
-      await call('add_to_cart', { dish_id: d.id, quantity: 0, mode: 'set' })
-    state.filters = {}
-    return reply('cleared', 'Your cart is empty.')
-  }
-  const pendingQuantity = state.pendingQuantity
-  delete state.pendingQuantity
-  const newBudget = s.match(/^(?:budget |up to |under )?₹?(\d+)(?: rupees)?$/)
-  if (
-    pendingQuantity &&
-    newBudget &&
-    cart.items.length === 1 &&
-    old.id === pendingQuantity.id
-  ) {
-    const limit = Number(newBudget[1])
-    if (old.price * pendingQuantity.quantity > limit)
-      return ask(
-        'That still exceeds the limit. Would you like something cheaper?',
-      )
-    state.filters.max_price = limit
-    await call('add_to_cart', {
-      dish_id: old.id,
-      mode: 'set',
-      quantity: pendingQuantity.quantity,
-    })
-    return preview()
-  }
-  const edit = s.match(
-    /^(?:make (?:that|it)|change (?:it )?to|quantity|kar do) (one|two|three|four|\d+|do|teen|ek)$/,
-  )
-  if (edit) {
+  if (name === 'set_quantity') {
     if (cart.items.length !== 1)
       return ask('Which dish should I change the quantity of?')
-    const quantity = number(edit[1])
-    if (!quantity) return ask('Would you like to clear the cart?')
-    if (quantity * old.price > state.filters?.max_price) {
+    const quantity = pending?.id === old.id ? pending.quantity : args.quantity
+    const revised =
+      pending && s.match(/^(?:budget |up to |under )?₹?(\d+)(?: rupees)?$/)
+    const max_price = revised
+      ? Number(revised[1])
+      : (hard.max_price ??
+        state.filters?.max_price ??
+        args.max_total ??
+        undefined)
+    if (!eligible(old, hard))
+      return refuse('The current item conflicts with those preferences.')
+    if (old.price * quantity > max_price) {
       state.pendingQuantity = { id: old.id, quantity }
       return ask('That exceeds your requested limit. What budget should I use?')
     }
     await call('add_to_cart', { dish_id: old.id, mode: 'set', quantity })
+    state.filters = { ...state.filters, ...hard, max_price }
     return preview()
   }
-  const swap =
-    /swap|instead|something else|replace/.test(s) ||
-    (!!old && /less spicy/.test(s))
+  const swap = args.mode === 'swap',
+    add = args.mode === 'add'
   if (swap && cart.items.length !== 1)
     return ask('Which dish would you like to replace?')
-  const target = swap ? s.split(/ for | with /).at(-1) : s
+  if (old && !swap && !add && !/^(order|replace)\b/.test(s))
+    return ask('Would you like to replace your current cart or add to it?')
+  const prior = swap || add ? (state.filters ?? {}) : {}
+  const qty = args.quantity ?? (swap ? old.quantity : 1)
   const f = {
-    ...(swap || /^add /.test(s) ? state.filters : {}),
-    ...constraints(s),
-  }
-  if ((swap || /^add /.test(s)) && state.filters?.exclude_allergens)
-    f.exclude_allergens = [
+    query: args.query ?? undefined,
+    cuisine: args.cuisine ?? undefined,
+    diet: hard.diet ?? prior.diet ?? args.diet ?? undefined,
+    exclude_allergens: [
       ...new Set([
-        ...state.filters.exclude_allergens,
-        ...(f.exclude_allergens || []),
+        ...(hard.exclude_allergens ?? []),
+        ...(prior.exclude_allergens ?? []),
+        ...args.exclude_allergens,
       ]),
-    ]
-  if (swap) {
-    delete f.query
-    delete f.cuisine
-    delete f.min_spice
-    if (/less spicy|milder/.test(s)) {
-      if (!old.spice_level)
-        return refuse('This is already at the lowest spice level.')
-      f.max_spice = old.spice_level - 1
-    }
+    ],
+    max_price: hard.max_price ?? prior.max_price ?? args.max_total ?? undefined,
+    max_eta: hard.max_eta ?? prior.max_eta ?? args.max_eta ?? undefined,
+    min_spice: hard.min_spice ?? (args.spice === 'spicy' ? 4 : undefined),
+    max_spice: hard.max_spice ?? (args.spice === 'mild' ? 2 : undefined),
   }
-  const qty = number(
-    s.match(/\bfor (two|three|four|\d+)\b/)?.[1] ??
-      s.match(
-        /^(?:(?:order|get me|add|i want) )?(\d+|two|three|four|do|teen)\s+(?!min|rupees|rs|ke )/,
-      )?.[1] ??
-      (swap ? old.quantity : 1),
-  )
-  const restaurant = s.match(/\bfrom ([a-z &']+ \d+)\b/)?.[1]
-  if (/\bfrom /.test(s) && !restaurant)
-    return ask('What is the full restaurant name, including its number?')
-  const food = foods.find((x) =>
-    new RegExp('\\b' + x + '\\b').test(
-      target.replace(/(?:no|without|allergic to) eggs?|egg[- ]free/g, ''),
-    ),
-  )
-  const cuisine = cuisines.find((x) => target.includes(x))
-  if (food) f.query = food
-  if (cuisine) f.cuisine = cuisine
-  if (restaurant) f.query = restaurant
-  if (
-    !food &&
-    !restaurant &&
-    !cuisine &&
-    !swap &&
-    !/spicy|mild|teekha|tikha|lunch|dinner|breakfast|food|meal|jain|vegetarian|recommend|surprise|kuch|hungry|under|dessert/.test(
-      s,
-    )
-  )
-    return ask('What are you in the mood for, something spicy, light or sweet?')
-  if (/pizza|burger|sushi|pasta|tacos/.test(s))
-    return refuse(
-      'I couldn’t find that dish. Would you like another suggestion?',
-    )
-  if (
-    (/prawn|crab/.test(food) && p.allergens.includes('shellfish')) ||
-    (/egg/.test(food) && p.allergens.includes('egg')) ||
-    (/peanut/.test(food) && p.allergens.includes('peanut'))
-  )
-    return refuse(
-      'That conflicts with your allergies. Would you like a safer alternative?',
-    )
+  if (swap && (args.spice === 'milder' || /less spicy|milder/.test(s))) {
+    if (!old.spice_level)
+      return refuse('This dish is already at the lowest spice level.')
+    f.max_spice = Math.min(old.spice_level - 1, f.max_spice ?? 5)
+    delete f.min_spice
+  }
   const filters = { ...f }
-  if (f.max_price !== undefined)
-    filters.max_price = Math.floor(f.max_price / qty)
+  const existing = add ? cart.total : 0
+  if (f.max_price !== undefined) {
+    if (existing >= f.max_price)
+      return ask('Your cart already reaches that limit. What should I remove?')
+    filters.max_price = Math.floor((f.max_price - existing) / qty)
+  }
   const { restaurants } = await call('search_restaurants', filters)
-  let options = restaurants
-    .flatMap((r) => r.matches)
+  const options = restaurants
+    .flatMap((r) => r.matches.map((d) => ({ ...d, restaurant: r.name })))
     .filter(
       (d) =>
-        (!swap || d.id !== old.id) &&
-        (!restaurant || !food || d.name.toLowerCase().includes(food)),
+        (!swap || old.id !== d.id) &&
+        (!add || !old || d.restaurant_id === old.restaurant_id) &&
+        safe(d, p) &&
+        eligible(d, f) &&
+        (!prior.diet || safe(d, { diet: prior.diet, allergens: [] })),
     )
-  const score = (d) =>
-    d.rating +
-    (d.price * qty <= p.budget ? 5 : 0) +
-    (/light/.test(s) && /salad|idli|upma|sprouts/i.test(d.name) ? 3 : 0)
-  options.sort((a, b) => score(b) - score(a) || a.price - b.price)
+    .sort((a, b) => b.rating - a.rating || a.price - b.price)
   if (!options.length) {
     const alternatives = { ...filters }
     delete alternatives.query
@@ -358,7 +281,7 @@ export async function respond(input, state, call, p) {
       .sort((a, b) => a.price - b.price)[0]
     const reason =
       'No open kitchen matches ' +
-      (restaurant || food || cuisine || 'all those constraints') +
+      (f.query || f.cuisine || 'all those constraints') +
       ' in ' +
       p.city +
       '. '
@@ -379,24 +302,50 @@ export async function respond(input, state, call, p) {
         ' instead?',
     )
   }
-  const d = options[0]
-  if (
-    cart.items.length &&
-    !swap &&
-    !/^(order|replace)/.test(s) &&
-    !/^add /.test(s)
+
+  const affordable = options.filter((d) => existing + qty * d.price <= p.budget)
+  const candidates = (affordable.length ? affordable : options).slice(0, 10)
+  const choice = await agent.select(
+    candidates.map(
+      ({ id, name, restaurant, price, spice_level, rating, eta_minutes }) => ({
+        id,
+        name,
+        restaurant,
+        price,
+        spice_level,
+        rating,
+        eta_minutes,
+      }),
+    ),
   )
-    return ask(
-      'Should I replace your cart with ' +
-        d.name +
-        '? Say “order ' +
-        d.name +
-        '” to switch.',
+  if (choice.name === 'refuse')
+    return refuse(
+      'No matching dish was found. Would you like a different choice?',
     )
-  const mode = /^add /.test(s) ? 'add' : 'replace'
-  if (mode === 'add' && cart.total + qty * d.price > f.max_price)
-    return ask('That would exceed your limit. What should I remove?')
-  await call('add_to_cart', { dish_id: d.id, quantity: qty, mode })
+  const d = candidates.find((d) => d.id === choice.args.dish_id)
+  if (!d || existing + qty * d.price > f.max_price)
+    throw Error('Dish outside the approved search constraints.')
+  const live = (await call('view_cart')).cart
+  if (JSON.stringify(live) !== JSON.stringify(cart))
+    return ask('Your cart changed during the search. What should I do next?')
+  await call('add_to_cart', {
+    dish_id: d.id,
+    quantity: qty,
+    mode: add ? 'add' : 'replace',
+  })
   state.filters = f
   return preview()
+}
+function eligible(d, f) {
+  return (
+    safe(d, {
+      diet: f.diet ?? 'nonveg',
+      allergens: f.exclude_allergens ?? [],
+    }) &&
+    !(
+      d.eta_minutes > f.max_eta ||
+      d.spice_level < f.min_spice ||
+      d.spice_level > f.max_spice
+    )
+  )
 }

@@ -9,6 +9,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { execute, profile, specs, status, centers } from './commerce.js'
 import { respond } from './genie.js'
+import { model } from './planner.js'
 
 const db = new DatabaseSync(process.env.DB_PATH || 'twiggy.sqlite')
 db.exec(
@@ -117,6 +118,10 @@ app.use((req, res, next) => {
 })
 const conversations = new Map(),
   busy = new Set()
+// Keep the public demo's inference spend bounded even when users mint fresh tokens.
+let windowStart = Date.now(),
+  turns = 0
+export const modelClient = { request: undefined }
 app.post('/api/chat/reset', (req, res) => {
   conversations.delete(req.token)
   res.sendStatus(204)
@@ -217,6 +222,14 @@ app.get('/api/events', (req, res) => {
 })
 app.post('/api/chat', async (req, res) => {
   const text = z.string().trim().min(1).max(600).parse(req.body.text)
+  if (Date.now() - windowStart > 3600000) {
+    turns = 0
+    windowStart = Date.now()
+  }
+  if (++turns > 240)
+    return res
+      .status(429)
+      .json({ error: 'The demo has reached its hourly chat limit.' })
   if (busy.has(req.uid))
     return res.status(409).json({ error: 'Wait for the current reply' })
   busy.add(req.uid)
@@ -242,7 +255,23 @@ app.post('/api/chat', async (req, res) => {
         ? cached
         : { profile: JSON.stringify(current) }
     conversations.set(req.token, state)
-    const result = await respond(text, state, call, current)
+    const usage = { model, requests: 0, input: 0, cached: 0, output: 0 }
+    const result = await respond(
+      text,
+      state,
+      call,
+      current,
+      usage,
+      modelClient.request,
+    )
+    state.history = [
+      ...(state.history ?? []),
+      {
+        request: text,
+        outcome: result.kind,
+        question: result.kind === 'clarify' ? result.text : undefined,
+      },
+    ].slice(-3)
     for (const chunk of result.text.match(/.{1,24}(?:\s|$)|\S+/gs) || []) {
       send('delta', chunk)
       if (!process.env.FAST_STREAM)
@@ -250,6 +279,7 @@ app.post('/api/chat', async (req, res) => {
     }
     send('done', {
       kind: result.kind,
+      usage,
       cart: run(req.uid, 'view_cart', {}).cart,
       order: result.order,
     })

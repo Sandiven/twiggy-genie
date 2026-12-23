@@ -69,6 +69,9 @@ try {
     .split('\n\n')
     .map((s) => JSON.parse(s.slice(6)))
   const done = events.at(-1).data
+  if (events.at(-1).type === 'error') throw Error(done)
+  assert.equal(done.usage.requests, 2)
+  console.log('Live model usage', done.usage)
   assert.equal(done.kind, 'preview')
   assert.ok(
     done.cart.total <= 300 &&
