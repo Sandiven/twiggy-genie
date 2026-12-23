@@ -2,12 +2,15 @@
   "name": "twiggy-genie",
   "version": "1.0.0",
   "description": "Twiggy commerce, authenticated MCP tools and Genie chat",
-  "engines": { "node": ">=22.18.0" },
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "main": "server.js",
   "scripts": {
     "test": "node --test tests.js",
     "start": "node server.js",
-    "eval": "node eval.js"
+    "eval": "node eval.js",
+    "model": "node fetch-model.js"
   },
   "keywords": [],
   "author": "",
@@ -18,10 +21,16 @@
     "@modelcontextprotocol/sdk": "^1.32.3",
     "express": "^5.3.0",
     "lucide-static": "^1.96.0",
+    "node-llama-cpp": "^3.22.5",
     "zod": "^4.6.7"
   },
   "type": "module",
   "devDependencies": {
     "prettier": "^3.10.3"
+  },
+  "overrides": {
+    "cmake-js": {
+      "tar": "8.1.12"
+    }
   }
 }

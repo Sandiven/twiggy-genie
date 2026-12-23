@@ -4,4 +4,6 @@ node_modules/
 dataset.zip
 *.log
 .DS_Store
+*.gguf
+*.part
 

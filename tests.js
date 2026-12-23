@@ -7,59 +7,34 @@ import { planner } from './planner.js'
 import { execute, status } from './commerce.js'
 after(close)
 // CI exercises the HTTP/MCP boundary with scripted provider responses. Evals never use these.
-const search = (overrides = {}) => [
-  'search_restaurants',
-  {
-    query: null,
-    cuisine: null,
-    quantity: null,
-    mode: 'new',
-    max_total: null,
-    max_eta: null,
-    spice: null,
-    diet: null,
-    exclude_allergens: [],
-    ...overrides,
-  },
-]
-const two = ['set_quantity', { quantity: 2, max_total: null }]
+const search = ({ query = 'any', quantity = 1, mode } = {}) =>
+  mode === 'swap'
+    ? 'swap("any")'
+    : 'search_restaurants("' + query + '", ' + quantity + ')'
+const two = 'set_quantity(2)'
 function scripted(...actions) {
-  modelClient.request = async (body) => {
-    assert.equal(body.store, false)
-    assert.ok(!JSON.stringify(body).includes('confirmation_id'))
-    const [name, args] = actions.shift() ?? []
-    if (!name) throw Error('Unexpected model call')
-    return {
-      status: 'completed',
-      usage: { input_tokens: 100, output_tokens: 10 },
-      output: [
-        {
-          type: 'function_call',
-          call_id: 'test',
-          name,
-          arguments: JSON.stringify(
-            args ?? {
-              dish_id: body.tools[0].parameters.properties.dish_id.enum[0],
-            },
-          ),
-        },
-      ],
-    }
+  modelClient.request = async (spec) => {
+    assert.ok(!JSON.stringify(spec).includes('confirmation_id'))
+    const action = actions.shift()
+    if (!action) throw Error('Unexpected model call')
+    if (action === 'select')
+      return 'add_to_cart("' + spec.grammar.match(/D[0-9]{4}/)[0] + '")'
+    return action
   }
 }
 test('model cannot place an order or return an arbitrary dish ID', async () => {
-  scripted(['place_order', {}])
+  scripted('place_order()')
   await assert.rejects(
-    planner({}, {}, modelClient.request).plan(),
+    planner({ request: 'lunch', cart: [] }, {}, modelClient.request).plan(),
     /Invalid model action/,
   )
   const t = await user({ city: 'Bengaluru', diet: 'veg', allergens: [] })
-  scripted(search(), ['add_to_cart', { dish_id: 'D0002' }])
+  scripted(search(), 'add_to_cart("D0002")')
   assert.equal((await chat(t, 'find lunch')).at(-1).type, 'error')
   assert.equal((await tool(t, 'view_cart')).cart.total, 0)
 })
 test('quantity respects a stated cap until a revised budget is given', async () => {
-  scripted(search({ max_total: 2000 }), ['add_to_cart'], two, two)
+  scripted(search(), 'select', two, two)
   const t = await user({
     city: 'Bengaluru',
     diet: 'veg',
@@ -215,10 +190,10 @@ test('Genie handles quantity, a milder swap and explicit approval', async () => 
   scripted(
     two,
     search(),
-    ['add_to_cart'],
+    'select',
     two,
     search({ mode: 'swap', spice: 'milder' }),
-    ['add_to_cart'],
+    'select',
   )
   const t = await user(p),
     turn = async (text) => (await chat(t, text)).at(-1).data
@@ -234,7 +209,7 @@ test('Genie handles quantity, a milder swap and explicit approval', async () => 
   assert.equal((await turn('yes')).kind, 'clarify')
 })
 test('Genie re-prompts before placing above ₹2,000', async () => {
-  scripted(search({ query: 'dosa', quantity: 20 }), ['add_to_cart'])
+  scripted(search({ query: 'dosa', quantity: 20 }), 'select')
   const t = await user(p),
     turn = async (text) => (await chat(t, text)).at(-1).data
   assert.equal((await turn('order 20 dosas')).kind, 'preview')
