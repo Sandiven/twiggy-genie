@@ -279,6 +279,7 @@ app.post('/api/chat', async (req, res) => {
     }
     send('done', {
       kind: result.kind,
+      alternative: result.alternative,
       usage,
       cart: run(req.uid, 'view_cart', {}).cart,
       order: result.order,

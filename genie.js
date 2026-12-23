@@ -3,6 +3,122 @@ import { safe } from './commerce.js'
 const reply = (kind, text, order) => ({ kind, text, order })
 const ask = (text) => reply('clarify', text)
 const refuse = (text) => reply('refuse', text)
+// Relax the dish name only. All profile and request restrictions survive.
+async function offerAlternative({ state, call, p, f, filters, qty, old }) {
+  const requested = f.query || f.cuisine || 'your request'
+  const reason =
+    'No open kitchen in ' +
+    p.city +
+    ' matches ' +
+    requested +
+    ' with those limits. '
+  if (old)
+    return refuse(
+      reason + 'Your cart is unchanged. What should I look for instead?',
+    )
+  const { query, cuisine, ...limits } = filters
+  const ingredient = requested.match(
+    /\b(chicken|paneer|egg|mutton|fish|prawn|crab|mushroom|tofu)\b/i,
+  )?.[0]
+  const dessert = /dessert|sweet|jamun|custard|rasmalai|brownie|chikki/i.test(
+    requested,
+  )
+  const { restaurants } = await call('search_restaurants', {
+    ...limits,
+    query: ingredient,
+  })
+  const choices = restaurants
+    .flatMap((r) =>
+      r.matches.map((d) => ({ ...d, kitchen: r.name, cuisine: r.cuisine })),
+    )
+    .filter(
+      (d) =>
+        safe(d, p) &&
+        eligible(d, f) &&
+        !(d.price * qty > f.max_price) &&
+        (!ingredient ||
+          d.name.toLowerCase().includes(ingredient.toLowerCase())),
+    )
+  // Prefer a match within the default budget, then a comparable course and a full meal.
+  const score = (d) =>
+    Number(qty * d.price <= p.budget) * 20 +
+    Number((d.cuisine === 'Desserts') === dessert) * 10 +
+    Number(
+      /biryani|meal|lunch|dinner|thali/i.test(requested) &&
+        /combo|bowl|thali/i.test(d.name),
+    ) *
+      2 +
+    d.rating
+  choices.sort(
+    (a, b) =>
+      score(b) - score(a) || a.price - b.price || a.eta_minutes - b.eta_minutes,
+  )
+  const d = choices[0]
+  if (!d) {
+    if (f.max_price != null && !ingredient) {
+      const { max_price, ...withoutPrice } = limits
+      const available = (await call('search_restaurants', withoutPrice))
+        .restaurants
+      const min = Math.min(...available.map((r) => r.min_price)) * qty
+      if (Number.isFinite(min) && min > f.max_price)
+        return refuse(
+          reason +
+            'The lowest eligible total for any dish is ₹' +
+            min +
+            ', above your ₹' +
+            f.max_price +
+            ' limit. I left the cart empty. Would you like to change the budget?',
+        )
+    }
+    return refuse(
+      reason + 'I left the cart empty. Would you like to try another dish?',
+    )
+  }
+  const total = d.price * qty
+  state.suggestion = {
+    args: { dish_id: d.id, quantity: qty, mode: 'add', require_empty: true },
+    expires: Date.now() + 300000,
+    restaurant_id: d.restaurant_id,
+    price: d.price,
+    constraints: limits,
+    filters: { ...f, query: undefined, cuisine: undefined },
+  }
+  const label =
+    dessert && d.cuisine !== 'Desserts'
+      ? 'a savoury alternative'
+      : 'an alternative'
+  const warning =
+    total > p.budget
+      ? 'That exceeds your ₹' + p.budget + ' default budget. '
+      : ''
+  const approvals = total > 2000 ? 'Ordering would require two approvals. ' : ''
+  const question = 'Would you like to preview ' + label + ' instead?'
+  return {
+    ...refuse(
+      reason +
+        qty +
+        ' × ' +
+        d.name +
+        ' from ' +
+        d.kitchen +
+        ' would cost ₹' +
+        total +
+        ' and take ' +
+        d.eta_minutes +
+        ' min. ' +
+        warning +
+        approvals +
+        question,
+    ),
+    alternative: {
+      dish_id: d.id,
+      quantity: qty,
+      total,
+      restaurant_id: d.restaurant_id,
+      eta_minutes: d.eta_minutes,
+    },
+  }
+}
 function constraints(s) {
   const f = {}
   const price =
@@ -89,6 +205,23 @@ export async function respond(input, state, call, p, usage, request) {
     )
   ) {
     if (suggestion && !state.id) {
+      if (Date.now() >= suggestion.expires)
+        return ask(
+          'That suggestion expired. What would you like me to search for again?',
+        )
+      const { dishes } = await call('get_menu', {
+        restaurant_id: suggestion.restaurant_id,
+        ...suggestion.constraints,
+      })
+      if (
+        !dishes.some(
+          (d) =>
+            d.id === suggestion.args.dish_id && d.price === suggestion.price,
+        )
+      )
+        return refuse(
+          'That alternative changed or is no longer available. Please request a new search.',
+        )
       await call('add_to_cart', suggestion.args)
       state.filters = suggestion.filters
       return preview()
@@ -275,37 +408,7 @@ export async function respond(input, state, call, p, usage, request) {
     )
     .sort((a, b) => b.rating - a.rating || a.price - b.price)
   if (!options.length) {
-    const alternatives = { ...filters }
-    delete alternatives.query
-    delete alternatives.cuisine
-    const alternative = (
-      await call('search_restaurants', alternatives)
-    ).restaurants
-      .flatMap((r) => r.matches)
-      .filter((d) => !swap || d.id !== old.id)
-      .sort((a, b) => a.price - b.price)[0]
-    const reason =
-      'No open kitchen matches ' +
-      (f.query || f.cuisine || 'all those constraints') +
-      ' in ' +
-      p.city +
-      '. '
-    if (!alternative || old)
-      return refuse(reason + 'Would you like to try another dish?')
-    state.suggestion = {
-      args: { dish_id: alternative.id, quantity: qty, mode: 'replace' },
-      filters: { ...f, query: undefined, cuisine: undefined },
-    }
-    return refuse(
-      reason +
-        'Would you like to preview ' +
-        qty +
-        ' × ' +
-        alternative.name +
-        ' for ₹' +
-        qty * alternative.price +
-        ' instead?',
-    )
+    return offerAlternative({ state, call, p, f, filters, qty, old })
   }
 
   const affordable = options.filter((d) => existing + qty * d.price <= p.budget)

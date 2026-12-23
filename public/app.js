@@ -169,6 +169,11 @@ async function send(text) {
       if (type === 'error') bubble(data)
       if (type === 'done') {
         render(data.cart)
+        if (data.alternative) {
+          const actions = node('div', '', 'actions', messages)
+          button(actions, 'Preview alternative', () => send('yes'))
+          button(actions, 'No thanks', () => send('no'))
+        }
         if (['preview', 'reconfirm'].includes(data.kind)) {
           const actions = node('div', '', 'actions', messages)
           button(

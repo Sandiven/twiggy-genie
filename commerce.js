@@ -172,6 +172,9 @@ export const specs = {
       dish_id: id,
       quantity: num.int().min(0).max(99).optional(),
       mode: z.enum(['add', 'set', 'replace']).optional(),
+      require_empty: bool
+        .optional()
+        .describe('Reject if the cart is no longer empty.'),
     },
     { cart },
   ],
@@ -279,6 +282,11 @@ export function execute(u, name, args) {
     return { order: { ...o, status: status(o) } }
   }
   if (name === 'add_to_cart') {
+    if (f.require_empty)
+      check(
+        !Object.keys(u.lines).length,
+        'Your cart changed. Review it before adding a substitute.',
+      )
     const d = byId.get(f.dish_id)
     check(d, 'Unknown dish')
     const n = f.quantity ?? 1

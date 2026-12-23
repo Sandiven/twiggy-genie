@@ -50,6 +50,16 @@ test('quantity respects a stated cap until a revised budget is given', async () 
   assert.equal(revised.cart.items[0].quantity, 2)
   assert.ok(revised.cart.total <= 600)
 })
+test('a stale suggestion cannot replace a newer cart', async () => {
+  scripted(search({ query: 'paneer biryani', quantity: 10 }))
+  const t = await user({ city: 'Pune', diet: 'veg', allergens: [] })
+  const offer = (await chat(t, 'order 10 paneer biryanis')).at(-1).data
+    .alternative
+  assert.ok(offer)
+  await tool(t, 'add_to_cart', { dish_id: offer.dish_id, quantity: 1 })
+  assert.equal((await chat(t, 'yes')).at(-1).type, 'error')
+  assert.equal((await tool(t, 'view_cart')).cart.items[0].quantity, 1)
+})
 test('an unavailable restaurant offers a preview without substituting or ordering silently', async () => {
   scripted(search({ query: 'paneer biryani', quantity: 10 }))
   const t = await user({

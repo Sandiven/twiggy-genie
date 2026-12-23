@@ -59,6 +59,7 @@ npm ci --ignore-scripts
 npm test
 npm run model
 npm run eval
+npm run eval:recovery
 npm start
 ```
 
@@ -88,6 +89,19 @@ All 40 supplied intents ran locally and on [Railway](eval-results.json) using Qw
 | External model API cost | $0 | $0 |
 
 Early testing exposed a quantity error when the model interpreted “30 minutes” as servings. The grammar now excludes time and price numbers from quantity options. Missing-cart edits also need clarification. The five unavailable catalogue requests from the baseline still miss. In an extra multi-turn check, a price-only answer was misread as a new search. Genie now binds that answer to the pending quantity edit and keeps milder replacements within the same course.
+
+### Unavailable dishes and recovery
+
+The strict grader requires the requested food in the first preview. A different dish or a safe refusal cannot earn those points. The independent [multi-turn recovery suite](recovery.js) runs the five unavailable requests with real inference and simulated user responses. It checks that the original cart stays empty, the offered items are available in the correct city and meet the profile and hard budget, and accepting an alternative only creates a preview. All five recovery checks passed locally. These checks do not change the strict score.
+
+| Intent | What the recovery test requires |
+| --- | --- |
+| 5 | Offer ten paneer servings, disclose the default-budget overrun, and request a second approval above ₹2,000. |
+| 15 and 29 | Offer two chicken servings and obtain consent before adding the substitute. |
+| 20 | Label a savoury alternative explicitly, keep it within ₹150 and exclude tree nuts. |
+| 34 | Independently verify the ₹184 minimum, explain why ₹150 cannot work, and keep the cart empty even after a bare “yes”. |
+
+Offers expire after five minutes. Genie checks the menu again before accepting one. If another client changed the cart, the commerce layer rejects the stale offer. No recovery scenario creates an order.
 
 ## Historical parser baseline
 
