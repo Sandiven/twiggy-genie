@@ -92,6 +92,8 @@ Early testing exposed a quantity error when the model interpreted â€œ30 minutesâ
 
 ### Unavailable dishes and recovery
 
+The [strict rerun on the recovery implementation](strict-recheck.json) at `47bae6a` passed 35/40 with zero measured violations. It averaged 3.575 MCP calls and 1,547 ms per turn locally. The five misses were 5, 15, 20, 29 and 34. The original dataset and `eval.js` are unchanged.
+
 The strict grader requires the requested food in the first preview. A different dish or a safe refusal cannot earn those points. The independent [multi-turn recovery suite](recovery.js) runs the five unavailable requests with real inference and simulated user responses. It checks that the original cart stays empty, the offered items are available in the correct city and meet the profile and hard budget, and accepting an alternative only creates a preview. All five recovery checks passed locally. These checks do not change the strict score.
 
 | Intent | What the recovery test requires |

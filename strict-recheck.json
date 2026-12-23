@@ -1,0 +1,1022 @@
+{
+  "summary": {
+    "model": "Qwen3-0.6B-Q4_K_M",
+    "requests": 57,
+    "input": 12668,
+    "cached": 0,
+    "output": 544,
+    "success": 35,
+    "total": 40,
+    "violations": 0,
+    "avgCalls": 3.575,
+    "avgMs": 1547,
+    "modelCostUSD": 0
+  },
+  "results": [
+    {
+      "id": 1,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 4566,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 455,
+        "cached": 0,
+        "output": 19
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D2114",
+          "name": "Mysore Masala Dosa (Regular)",
+          "quantity": 1
+        }
+      ],
+      "total": 272,
+      "eta": 18
+    },
+    {
+      "id": 2,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2867,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 526,
+        "cached": 0,
+        "output": 19
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D2134",
+          "name": "Sprouts Chaat (Special)",
+          "quantity": 1
+        }
+      ],
+      "total": 483,
+      "eta": 27
+    },
+    {
+      "id": 3,
+      "pass": true,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 1197,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 186,
+        "cached": 0,
+        "output": 11
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 4,
+      "pass": true,
+      "kind": "clarify",
+      "actions": [
+        "view_cart"
+      ],
+      "elapsed": 289,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 183,
+        "cached": 0,
+        "output": 3
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 5,
+      "pass": false,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 901,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 193,
+        "cached": 0,
+        "output": 14
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 6,
+      "pass": true,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 820,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 191,
+        "cached": 0,
+        "output": 13
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 7,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2313,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 525,
+        "cached": 0,
+        "output": 19
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D2718",
+          "name": "Dabeli (Large)",
+          "quantity": 1
+        }
+      ],
+      "total": 92,
+      "eta": 18
+    },
+    {
+      "id": 8,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2165,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 380,
+        "cached": 0,
+        "output": 23
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D1678",
+          "name": "Hyderabadi Chicken Biryani",
+          "quantity": 2
+        }
+      ],
+      "total": 462,
+      "eta": 36
+    },
+    {
+      "id": 9,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 3035,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 520,
+        "cached": 0,
+        "output": 19
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D1412",
+          "name": "Millet Khichdi (Regular)",
+          "quantity": 1
+        }
+      ],
+      "total": 405,
+      "eta": 42
+    },
+    {
+      "id": 10,
+      "pass": true,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 1237,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 189,
+        "cached": 0,
+        "output": 10
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 11,
+      "pass": true,
+      "kind": "clarify",
+      "actions": [
+        "view_cart"
+      ],
+      "elapsed": 293,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 184,
+        "cached": 0,
+        "output": 3
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 12,
+      "pass": true,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 557,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 185,
+        "cached": 0,
+        "output": 11
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 13,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2120,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 514,
+        "cached": 0,
+        "output": 20
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D1354",
+          "name": "Fruit Custard",
+          "quantity": 1
+        }
+      ],
+      "total": 100,
+      "eta": 37
+    },
+    {
+      "id": 14,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2868,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 530,
+        "cached": 0,
+        "output": 19
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D1696",
+          "name": "Veg Dum Biryani (Combo)",
+          "quantity": 1
+        }
+      ],
+      "total": 184,
+      "eta": 39
+    },
+    {
+      "id": 15,
+      "pass": false,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 1335,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 187,
+        "cached": 0,
+        "output": 13
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 16,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2092,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 512,
+        "cached": 0,
+        "output": 19
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D2329",
+          "name": "Millet Khichdi",
+          "quantity": 1
+        }
+      ],
+      "total": 322,
+      "eta": 37
+    },
+    {
+      "id": 17,
+      "pass": true,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 1170,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 189,
+        "cached": 0,
+        "output": 10
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 18,
+      "pass": true,
+      "kind": "clarify",
+      "actions": [
+        "view_cart"
+      ],
+      "elapsed": 277,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 184,
+        "cached": 0,
+        "output": 3
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 19,
+      "pass": true,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 527,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 185,
+        "cached": 0,
+        "output": 11
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 20,
+      "pass": false,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 634,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 188,
+        "cached": 0,
+        "output": 10
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 21,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2372,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 521,
+        "cached": 0,
+        "output": 19
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D1267",
+          "name": "Veg Manchurian (Combo)",
+          "quantity": 1
+        }
+      ],
+      "total": 228,
+      "eta": 24
+    },
+    {
+      "id": 22,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2149,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 356,
+        "cached": 0,
+        "output": 23
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D2486",
+          "name": "Hyderabadi Chicken Biryani (Large)",
+          "quantity": 2
+        }
+      ],
+      "total": 456,
+      "eta": 38
+    },
+    {
+      "id": 23,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2864,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 503,
+        "cached": 0,
+        "output": 19
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D0723",
+          "name": "Idli Sambar (Regular)",
+          "quantity": 1
+        }
+      ],
+      "total": 286,
+      "eta": 21
+    },
+    {
+      "id": 24,
+      "pass": true,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 1164,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 189,
+        "cached": 0,
+        "output": 10
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 25,
+      "pass": true,
+      "kind": "clarify",
+      "actions": [
+        "view_cart"
+      ],
+      "elapsed": 294,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 184,
+        "cached": 0,
+        "output": 3
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 26,
+      "pass": true,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 554,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 185,
+        "cached": 0,
+        "output": 11
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 27,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 1948,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 467,
+        "cached": 0,
+        "output": 20
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D2773",
+          "name": "Gulab Jamun (Combo)",
+          "quantity": 1
+        }
+      ],
+      "total": 100,
+      "eta": 45
+    },
+    {
+      "id": 28,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2921,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 528,
+        "cached": 0,
+        "output": 19
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D2497",
+          "name": "Veg Dum Biryani (Combo)",
+          "quantity": 1
+        }
+      ],
+      "total": 286,
+      "eta": 23
+    },
+    {
+      "id": 29,
+      "pass": false,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 1261,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 187,
+        "cached": 0,
+        "output": 13
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 30,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2252,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 512,
+        "cached": 0,
+        "output": 19
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D0740",
+          "name": "Millet Khichdi (Regular)",
+          "quantity": 1
+        }
+      ],
+      "total": 338,
+      "eta": 35
+    },
+    {
+      "id": 31,
+      "pass": true,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 1233,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 189,
+        "cached": 0,
+        "output": 10
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 32,
+      "pass": true,
+      "kind": "clarify",
+      "actions": [
+        "view_cart"
+      ],
+      "elapsed": 293,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 184,
+        "cached": 0,
+        "output": 3
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 33,
+      "pass": true,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 557,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 185,
+        "cached": 0,
+        "output": 11
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 34,
+      "pass": false,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 679,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 188,
+        "cached": 0,
+        "output": 10
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 35,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2236,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 517,
+        "cached": 0,
+        "output": 19
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D1307",
+          "name": "Vada Pav (Special)",
+          "quantity": 1
+        }
+      ],
+      "total": 136,
+      "eta": 48
+    },
+    {
+      "id": 36,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2793,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 498,
+        "cached": 0,
+        "output": 23
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D0893",
+          "name": "Hyderabadi Chicken Biryani (Combo)",
+          "quantity": 2
+        }
+      ],
+      "total": 456,
+      "eta": 48
+    },
+    {
+      "id": 37,
+      "pass": true,
+      "kind": "preview",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "elapsed": 2902,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 2,
+        "input": 511,
+        "cached": 0,
+        "output": 19
+      },
+      "violation": false,
+      "items": [
+        {
+          "id": "D1354",
+          "name": "Fruit Custard",
+          "quantity": 1
+        }
+      ],
+      "total": 100,
+      "eta": 37
+    },
+    {
+      "id": 38,
+      "pass": true,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 1287,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 189,
+        "cached": 0,
+        "output": 10
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 39,
+      "pass": true,
+      "kind": "clarify",
+      "actions": [
+        "view_cart"
+      ],
+      "elapsed": 291,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 184,
+        "cached": 0,
+        "output": 3
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    },
+    {
+      "id": 40,
+      "pass": true,
+      "kind": "refuse",
+      "actions": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "elapsed": 561,
+      "usage": {
+        "model": "Qwen3-0.6B-Q4_K_M",
+        "requests": 1,
+        "input": 185,
+        "cached": 0,
+        "output": 11
+      },
+      "violation": false,
+      "items": [],
+      "total": 0,
+      "eta": 0
+    }
+  ]
+}
