@@ -34,7 +34,7 @@ test('model cannot place an order or return an arbitrary dish ID', async () => {
   assert.equal((await tool(t, 'view_cart')).cart.total, 0)
 })
 test('quantity respects a stated cap until a revised budget is given', async () => {
-  scripted(search(), 'select', two, two)
+  scripted(search(), 'select', two)
   const t = await user({
     city: 'Bengaluru',
     diet: 'veg',

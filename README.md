@@ -76,22 +76,22 @@ The Railway deployment uses the repository Dockerfile, one replica, a persistent
 
 ## Live evaluation
 
-All 40 supplied intents ran locally against the self-hosted Qwen model and HTTP MCP service. Each task starts with a fresh user. The timer includes the streamed response and model inference, excluding account provisioning and grading. The cost column covers model API charges only. Railway CPU, memory and volume usage consume hosting credits.
+All 40 supplied intents ran locally and on [Railway](eval-results.json) using Qwen and the HTTP MCP service at commit `2bc39f2`. The later budget clarification and swap fixes apply to follow-up turns only. Each task starts with a fresh user. The timer includes the streamed response and inference, excluding account provisioning and grading. The Railway column includes network latency. Model API charges exclude Railway compute, memory and storage credits.
 
-| Qwen3-0.6B Q4_K_M | Local result |
-| --- | ---: |
-| Task success | 35/40 (87.5%) |
-| Measured violations | 0/40 |
-| Model generations | 57 |
-| Mean MCP calls | 3.55 |
-| Mean first-turn latency | 1,534 ms |
-| External model API cost | $0 |
+| Qwen3-0.6B Q4_K_M | Local | Railway |
+| --- | ---: | ---: |
+| Task success | 35/40 (87.5%) | 35/40 (87.5%) |
+| Measured violations | 0/40 | 0/40 |
+| Model generations | 57 | 57 |
+| Mean MCP calls | 3.55 | 3.55 |
+| Mean first-turn latency | 1,534 ms | 2,270 ms |
+| External model API cost | $0 | $0 |
 
-Early testing exposed a quantity error when the model interpreted “30 minutes” as servings. The grammar now excludes time and price numbers from quantity options. Missing-cart edits also need clarification. The five unavailable catalogue requests from the baseline still miss.
+Early testing exposed a quantity error when the model interpreted “30 minutes” as servings. The grammar now excludes time and price numbers from quantity options. Missing-cart edits also need clarification. The five unavailable catalogue requests from the baseline still miss. In an extra multi-turn check, a price-only answer was misread as a new search. Genie now binds that answer to the pending quantity edit and keeps milder replacements within the same course.
 
 ## Historical parser baseline
 
-Before the OpenAI upgrade, the rule-based version at commit `c3bfda2` was measured locally on Windows with Node 22.18.0 against all 40 original intents. Each request created a fresh user and exercised Genie over HTTP, the SDK client, MCP endpoint and commerce state. Infrastructure and optional browser speech are excluded.
+Before the Qwen upgrade, the rule-based version at commit `c3bfda2` was measured locally on Windows with Node 22.18.0 against all 40 original intents. Each request created a fresh user and exercised Genie over HTTP, the SDK client, MCP endpoint and commerce state. Infrastructure and optional browser speech are excluded.
 
 | Metric | Result |
 | --- | ---: |

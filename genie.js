@@ -137,6 +137,11 @@ export async function respond(input, state, call, p, usage, request) {
   }
   const pending = state.pendingQuantity
   delete state.pendingQuantity
+  // A price-only answer belongs to the pending edit, never to a new search.
+  const revised =
+    pending && s.match(/^(?:budget |up to |under )?₹?(\d+)(?: rupees)?$/)
+  if (revised && (cart.items.length !== 1 || pending.id !== old.id))
+    return ask('Your cart has changed. Which dish should I update?')
   const agent = planner(
     {
       profile: {
@@ -159,7 +164,9 @@ export async function respond(input, state, call, p, usage, request) {
     usage,
     request,
   )
-  const { name, args } = await agent.plan()
+  const { name, args } = revised
+    ? { name: 'set_quantity', args: { quantity: pending.quantity } }
+    : await agent.plan()
   if (name === 'clarify') return ask(args.question)
   if (name === 'refuse')
     return refuse(
@@ -201,9 +208,7 @@ export async function respond(input, state, call, p, usage, request) {
   if (name === 'set_quantity') {
     if (cart.items.length !== 1)
       return ask('Which dish should I change the quantity of?')
-    const quantity = pending?.id === old.id ? pending.quantity : args.quantity
-    const revised =
-      pending && s.match(/^(?:budget |up to |under )?₹?(\d+)(?: rupees)?$/)
+    const quantity = args.quantity
     const max_price = revised
       ? Number(revised[1])
       : (hard.max_price ??
@@ -304,7 +309,33 @@ export async function respond(input, state, call, p, usage, request) {
   }
 
   const affordable = options.filter((d) => existing + qty * d.price <= p.budget)
-  const candidates = (affordable.length ? affordable : options).slice(0, 10)
+  const pool = affordable.length ? affordable : options
+  let candidates = pool
+  if (swap && !f.query) {
+    const { restaurant } = await call('get_menu', {
+      restaurant_id: old.restaurant_id,
+    })
+    const cuisine = new Map(restaurants.map((r) => [r.id, r.cuisine]))
+    const sameKitchen = pool.filter(
+      (d) => d.restaurant_id === old.restaurant_id,
+    )
+    const sameCuisine = pool.filter(
+      (d) => cuisine.get(d.restaurant_id) === restaurant.cuisine,
+    )
+    const sameCourse = pool.filter(
+      (d) =>
+        (cuisine.get(d.restaurant_id) === 'Desserts') ===
+        (restaurant.cuisine === 'Desserts'),
+    )
+    candidates = [sameKitchen, sameCuisine, sameCourse].find(
+      (group) => group.length,
+    )
+    if (!candidates)
+      return refuse(
+        'No similar dish matches those limits. Would you like to try another cuisine?',
+      )
+  }
+  candidates = candidates.slice(0, 10)
   const choice = await agent.select(
     candidates.map(
       ({ id, name, restaurant, price, spice_level, rating, eta_minutes }) => ({
